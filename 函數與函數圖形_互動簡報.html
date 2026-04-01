@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2-1 函數與函數圖形 ─ 互動教學簡報</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --surface: #16213e;
+    --accent: #e94560;
+    --accent2: #0f3460;
+    --text: #eaeaea;
+    --text-sub: #a0a0b0;
+    --ok: #4caf50;
+    --warn: #e94560;
+    --radius: 12px;
+    --spd: 0.4s;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── 進度條 ── */
+  #progress-bar {
+    height: 5px;
+    background: var(--accent2);
+    position: fixed;
+    top: 0; left: 0;
+    transition: width var(--spd) ease;
+    z-index: 100;
+  }
+
+  /* ── 頁碼 ── */
+  #page-counter {
+    position: fixed;
+    top: 14px; right: 20px;
+    font-size: 1rem;
+    color: var(--text-sub);
+    z-index: 100;
+  }
+
+  /* ── 導航按鈕 ── */
+  .nav-btn {
+    position: fixed;
+    bottom: 24px;
+    background: var(--accent2);
+    color: var(--text);
+    border: none;
+    border-radius: 50%;
+    width: 52px; height: 52px;
+    font-size: 1.4rem;
+    cursor: pointer;
+    z-index: 100;
+    transition: background var(--spd);
+  }
+  .nav-btn:hover { background: var(--accent); }
+  #btn-prev { left: 40px; }
+  #btn-next { right: 40px; }
+
+  /* ── 投影片容器 ── */
+  #deck {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 60px 80px 80px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--spd) ease;
+  }
+  .slide.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  /* ── 共用標題 ── */
+  .slide-title {
+    font-size: 2.6rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 32px;
+    text-align: center;
+    letter-spacing: 0.04em;
+  }
+  .slide-sub {
+    font-size: 1.5rem;
+    color: var(--text-sub);
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  /* ══════════════════ 頁 1：問題引入頁 ══════════════════ */
+  .question-text {
+    font-size: 2rem;
+    text-align: center;
+    line-height: 1.8;
+    animation: fadeInChar 1.2s ease both;
+  }
+  @keyframes fadeInChar {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal-btn {
+    margin-top: 36px;
+    padding: 14px 36px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 1.4rem;
+    cursor: pointer;
+    transition: transform 0.2s, background 0.2s;
+  }
+  .reveal-btn:hover { transform: scale(1.05); background: #c73652; }
+
+  .answer-box {
+    display: none;
+    margin-top: 24px;
+    background: var(--surface);
+    border-left: 5px solid var(--accent);
+    padding: 20px 28px;
+    border-radius: var(--radius);
+    font-size: 1.5rem;
+    animation: fadeInChar 0.6s ease both;
+    max-width: 720px;
+    line-height: 1.7;
+  }
+
+  /* ══════════════════ 頁 2：迷思澄清頁 ══════════════════ */
+  .flip-grid {
+    display: flex;
+    gap: 32px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+  }
+  .flip-card {
+    width: 260px;
+    height: 170px;
+    perspective: 900px;
+    cursor: pointer;
+  }
+  .flip-inner {
+    width: 100%; height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.7s cubic-bezier(.4,2,.6,1);
+  }
+  .flip-card:hover .flip-inner,
+  .flip-card.flipped .flip-inner {
+    transform: rotateY(180deg);
+  }
+  .flip-face {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    backface-visibility: hidden;
+    font-size: 1.3rem;
+    text-align: center;
+    line-height: 1.6;
+  }
+  .flip-front {
+    background: #3a1c2e;
+    border: 2px solid var(--warn);
+    color: #ffb3b3;
+  }
+  .flip-back {
+    background: #1c3a1e;
+    border: 2px solid var(--ok);
+    color: #b3ffb8;
+    transform: rotateY(180deg);
+  }
+  .flip-label {
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: 0.08em;
+    opacity: 0.7;
+  }
+  .flip-hint {
+    font-size: 1.1rem;
+    color: var(--text-sub);
+    margin-top: 8px;
+    text-align: center;
+  }
+
+  /* ══════════════════ 頁 3：流程頁（三種表示法） ══════════════════ */
+  .step-list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: 100%;
+    max-width: 760px;
+  }
+  .step-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 18px 24px;
+    opacity: 0;
+    transform: translateX(-30px);
+    transition: opacity 0.5s, transform 0.5s;
+    cursor: pointer;
+    position: relative;
+  }
+  .step-item.visible {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  .step-num {
+    width: 44px; height: 44px;
+    min-width: 44px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+  .step-body { flex: 1; }
+  .step-title { font-size: 1.5rem; font-weight: 600; margin-bottom: 4px; }
+  .step-desc {
+    font-size: 1.2rem;
+    color: var(--text-sub);
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease;
+  }
+  .step-item.open .step-desc { max-height: 120px; }
+  .step-arrow {
+    font-size: 1.2rem;
+    color: var(--text-sub);
+    transition: transform 0.3s;
+    align-self: center;
+  }
+  .step-item.open .step-arrow { transform: rotate(90deg); }
+
+  .step-next-btn {
+    margin-top: 20px;
+    padding: 12px 30px;
+    background: var(--accent2);
+    color: var(--text);
+    border: none;
+    border-radius: var(--radius);
+    font-size: 1.3rem;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .step-next-btn:hover { background: var(--accent); }
+
+  /* ══════════════════ 頁 4：案例頁 ══════════════════ */
+  .case-scene {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 24px 32px;
+    font-size: 1.4rem;
+    line-height: 1.9;
+    max-width: 760px;
+    width: 100%;
+    animation: fadeInChar 0.8s ease both;
+  }
+  .case-analysis {
+    display: none;
+    margin-top: 20px;
+    background: var(--accent2);
+    border-radius: var(--radius);
+    padding: 20px 28px;
+    font-size: 1.4rem;
+    line-height: 1.8;
+    width: 100%;
+    max-width: 760px;
+    animation: fadeInChar 0.6s ease both;
+  }
+  .case-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 1.3rem;
+  }
+  .case-table th, .case-table td {
+    border: 1px solid #334;
+    padding: 8px 14px;
+    text-align: center;
+  }
+  .case-table th { background: var(--accent2); }
+
+  /* ══════════════════ 頁 5：流程頁（繪製圖形） ══════════════════ */
+  /* 共用 step-list */
+
+  /* ══════════════════ 頁 6：比較頁 ══════════════════ */
+  .compare-wrap {
+    display: flex;
+    gap: 28px;
+    width: 100%;
+    max-width: 900px;
+  }
+  .compare-col {
+    flex: 1;
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    animation: slideFromSide 0.7s ease both;
+  }
+  .compare-col:first-child { animation-name: slideFromLeft; }
+  .compare-col:last-child  { animation-name: slideFromRight; animation-delay: 0.2s; }
+  @keyframes slideFromLeft  { from { opacity:0; transform: translateX(-60px); } to { opacity:1; transform: translateX(0); } }
+  @keyframes slideFromRight { from { opacity:0; transform: translateX(60px);  } to { opacity:1; transform: translateX(0); } }
+
+  .compare-col-title {
+    font-size: 1.7rem;
+    font-weight: 700;
+    color: var(--accent);
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .compare-item {
+    background: var(--accent2);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    font-size: 1.3rem;
+  }
+  .compare-item-detail {
+    display: none;
+    font-size: 1.2rem;
+    color: var(--text-sub);
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #334;
+    line-height: 1.6;
+  }
+  .compare-item.open .compare-item-detail { display: block; }
+  .compare-formula {
+    font-size: 1.8rem;
+    color: #ffd700;
+    text-align: center;
+    margin-bottom: 18px;
+    font-weight: 700;
+  }
+
+  /* ══════════════════ 頁 7：分類頁 ══════════════════ */
+  .classify-wrap {
+    display: flex;
+    gap: 28px;
+    width: 100%;
+    max-width: 900px;
+    align-items: flex-start;
+  }
+  .classify-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+  }
+  .classify-card {
+    background: var(--accent2);
+    border-radius: var(--radius);
+    padding: 14px 20px;
+    font-size: 1.3rem;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: border-color 0.3s, background 0.3s;
+    user-select: none;
+  }
+  .classify-card:hover { border-color: var(--accent); }
+  .classify-card.correct { background: #1c3a1e; border-color: var(--ok); }
+  .classify-card.wrong   { background: #3a1c2e; border-color: var(--warn); }
+
+  .classify-zones {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    flex: 1;
+  }
+  .classify-zone {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    min-height: 90px;
+    font-size: 1.2rem;
+  }
+  .classify-zone-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .classify-zone.is-fn  .classify-zone-title { color: var(--ok);   }
+  .classify-zone.not-fn .classify-zone-title { color: var(--warn); }
+  .classify-zone-items { display: flex; flex-wrap: wrap; gap: 8px; }
+  .classify-chip {
+    background: var(--accent2);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 1.1rem;
+    animation: fadeInChar 0.4s ease both;
+  }
+  .classify-hint {
+    font-size: 1.2rem;
+    color: var(--text-sub);
+    margin-top: 12px;
+    text-align: center;
+  }
+
+  /* ══════════════════ 頁 8：總結頁 ══════════════════ */
+  .summary-grid {
+    display: flex;
+    gap: 28px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .summary-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 24px 28px;
+    width: 240px;
+    text-align: center;
+    cursor: pointer;
+    animation: bounceIn 0.6s ease both;
+  }
+  .summary-card:nth-child(2) { animation-delay: 0.3s; }
+  .summary-card:nth-child(3) { animation-delay: 0.6s; }
+  @keyframes bounceIn {
+    0%   { opacity:0; transform: scale(0.5); }
+    60%  { transform: scale(1.08); }
+    100% { opacity:1; transform: scale(1); }
+  }
+  .summary-icon { font-size: 3rem; margin-bottom: 12px; }
+  .summary-label { font-size: 1.6rem; font-weight: 700; margin-bottom: 8px; }
+  .summary-detail {
+    display: none;
+    font-size: 1.2rem;
+    color: var(--text-sub);
+    line-height: 1.7;
+    margin-top: 12px;
+    text-align: left;
+  }
+  .summary-card.open .summary-detail { display: block; }
+
+  /* ══════════════════ 頁 9：行動頁 ══════════════════ */
+  .action-title {
+    font-size: 2.2rem;
+    font-weight: 700;
+    animation: scaleIn 0.6s ease both;
+  }
+  @keyframes scaleIn {
+    from { opacity:0; transform: scale(0.7); }
+    to   { opacity:1; transform: scale(1); }
+  }
+  .checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 32px;
+    width: 100%;
+    max-width: 680px;
+  }
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 16px 22px;
+    cursor: pointer;
+    font-size: 1.4rem;
+    transition: background 0.3s;
+  }
+  .check-item:hover { background: var(--accent2); }
+  .check-box {
+    width: 28px; height: 28px; min-width: 28px;
+    border: 2.5px solid var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+    transition: background 0.2s;
+  }
+  .check-item.checked .check-box {
+    background: var(--ok);
+    border-color: var(--ok);
+  }
+
+  /* ── 首頁大標 ── */
+  .hero-title {
+    font-size: 3.2rem;
+    font-weight: 800;
+    text-align: center;
+    line-height: 1.4;
+    animation: fadeInChar 0.8s ease both;
+  }
+  .hero-badge {
+    margin-top: 20px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 30px;
+    padding: 8px 28px;
+    font-size: 1.3rem;
+    animation: fadeInChar 1s 0.4s ease both;
+    opacity: 0;
+    animation-fill-mode: forwards;
+  }
+
+  /* canvas for function graph */
+  canvas {
+    border-radius: var(--radius);
+    background: #0d1226;
+    display: block;
+  }
+
+  /* SVG 函數圖形 */
+  .graph-svg {
+    width: 320px; height: 260px;
+    border-radius: var(--radius);
+    background: #0d1226;
+    flex-shrink: 0;
+  }
+  .graph-label {
+    font-size: 1rem;
+    fill: var(--text-sub);
+  }
+  .axis-line { stroke: #445; stroke-width: 1.5; }
+  .fn-line   { stroke-width: 2.5; fill: none; }
+  .point-dot { fill: var(--accent); }
+  .eq-label  { fill: #ffd700; font-size: 1rem; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+<div id="page-counter"></div>
+
+<div id="deck">
+
+  <!-- ── 投影片 0：封面 ── -->
+  <div class="slide active" id="slide-0">
+    <div class="hero-title">2-1 函數與函數圖形</div>
+    <div class="hero-badge">八年級數學 ─ 互動教學簡報</div>
+    <div style="margin-top:48px;font-size:1.3rem;color:var(--text-sub);text-align:center;">
+      按 <strong style="color:var(--accent)">→</strong> 或點擊右側箭頭開始
+    </div>
+  </div>
+
+  <!-- ── 投影片 1：問題引入頁 ── -->
+  <div class="slide" id="slide-1">
+    <div class="slide-title">生活中的「對應關係」</div>
+    <div class="question-text">
+      學號 1 號 → 一個同學<br>
+      一天 → 一個最高溫度<br>
+      <span style="color:var(--text-sub);font-size:1.6rem;">這些有什麼共同點？</span>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer('a1')">點擊思考後看答案</button>
+    <div class="answer-box" id="a1">
+      每個輸入都只對應到 <strong style="color:var(--accent)">唯一一個</strong>輸出。<br>
+      這就是「函數」的核心概念：<strong>一個 x 對應唯一一個 y</strong>。
+    </div>
+  </div>
+
+  <!-- ── 投影片 2：迷思澄清頁 ── -->
+  <div class="slide" id="slide-2">
+    <div class="slide-title">破除迷思！</div>
+    <div class="slide-sub">點擊卡片，翻到正確觀念</div>
+    <div class="flip-grid">
+      <div class="flip-card" onclick="this.classList.toggle('flipped')">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="flip-label">❌ 迷思</div>
+            x 和 y 有關係就是函數
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-label">✅ 正確</div>
+            還要確認：每個 x <strong>只對應一個</strong> y
+          </div>
+        </div>
+      </div>
+      <div class="flip-card" onclick="this.classList.toggle('flipped')">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="flip-label">❌ 迷思</div>
+            直線圖形一定是函數
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-label">✅ 正確</div>
+            <strong>垂直直線</strong>（x = 常數）不是函數，因為一個 x 對應無數個 y
+          </div>
+        </div>
+      </div>
+      <div class="flip-card" onclick="this.classList.toggle('flipped')">
+        <div class="flip-inner">
+          <div class="flip-face flip-front">
+            <div class="flip-label">❌ 迷思</div>
+            y = kx 和 y = kx + b 是完全不同的東西
+          </div>
+          <div class="flip-face flip-back">
+            <div class="flip-label">✅ 正確</div>
+            y = kx 是 b = 0 的一次函數，是特殊的正比函數
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="flip-hint">（點擊翻牌可切換回迷思面）</div>
+  </div>
+
+  <!-- ── 投影片 3：流程頁（三種表示法） ── -->
+  <div class="slide" id="slide-3">
+    <div class="slide-title">函數的三種表示法</div>
+    <div class="slide-sub">點擊「下一步」逐步解鎖，再點每項展開說明</div>
+    <div class="step-list" id="rep-steps">
+      <div class="step-item" onclick="toggleStep(this)">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <div class="step-title">📋 表格法</div>
+          <div class="step-desc">列出多組 (x, y) 的值，清楚看出對應關係。<br>例：x = 1, 2, 3 → y = 2, 4, 6</div>
+        </div>
+        <div class="step-arrow">▶</div>
+      </div>
+      <div class="step-item" onclick="toggleStep(this)">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <div class="step-title">✏️ 算式法</div>
+          <div class="step-desc">用代數式表示 x 與 y 的關係，最簡潔。<br>例：y = 2x，給任意 x 就能算出 y</div>
+        </div>
+        <div class="step-arrow">▶</div>
+      </div>
+      <div class="step-item" onclick="toggleStep(this)">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <div class="step-title">📈 圖形法</div>
+          <div class="step-desc">把所有滿足關係的 (x, y) 畫在坐標平面上，視覺化最直觀。</div>
+        </div>
+        <div class="step-arrow">▶</div>
+      </div>
+    </div>
+    <button class="step-next-btn" id="rep-btn" onclick="revealRepStep()">下一步 ▶</button>
+  </div>
+
+  <!-- ── 投影片 4：案例頁 ── -->
+  <div class="slide" id="slide-4">
+    <div class="slide-title">案例：同一個函數的三張臉</div>
+    <div class="case-scene">
+      一個騎腳踏車的人，速度固定為每分鐘 <strong style="color:var(--accent)">200 公尺</strong>。<br>
+      騎行時間為 x 分鐘，路程為 y 公尺。<br><br>
+      <strong>這個案例說明了什麼關係？</strong>
+    </div>
+    <button class="reveal-btn" onclick="revealAnswer('a4')" style="margin-top:16px;">展開分析</button>
+    <div class="case-analysis" id="a4">
+      <strong>算式法：</strong>y = 200x<br><br>
+      <strong>表格法：</strong>
+      <table class="case-table">
+        <tr><th>x（分鐘）</th><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+        <tr><th>y（公尺）</th><td>200</td><td>400</td><td>600</td><td>800</td></tr>
+      </table>
+      <br><strong>圖形法：</strong>過原點的直線，斜率 = 200（正比函數）
+    </div>
+  </div>
+
+  <!-- ── 投影片 5：流程頁（繪製圖形步驟） ── -->
+  <div class="slide" id="slide-5">
+    <div class="slide-title">繪製函數圖形的步驟</div>
+    <div class="slide-sub">點擊「下一步」逐步解鎖</div>
+    <div style="display:flex;gap:40px;align-items:flex-start;width:100%;max-width:960px;">
+      <div class="step-list" id="draw-steps" style="flex:1;">
+        <div class="step-item" onclick="toggleStep(this)">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-title">列出幾組 (x, y) 值</div>
+            <div class="step-desc">代入不同 x，計算對應的 y 值（至少3組）</div>
+          </div>
+          <div class="step-arrow">▶</div>
+        </div>
+        <div class="step-item" onclick="toggleStep(this)">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-title">標出各點坐標</div>
+            <div class="step-desc">在坐標平面上描點，注意先找 x 軸再找 y 軸</div>
+          </div>
+          <div class="step-arrow">▶</div>
+        </div>
+        <div class="step-item" onclick="toggleStep(this)">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-title">連成圖形</div>
+            <div class="step-desc">一次函數：連成直線；用直尺，確保線段延伸</div>
+          </div>
+          <div class="step-arrow">▶</div>
+        </div>
+        <div class="step-item" onclick="toggleStep(this)">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <div class="step-title">標示方程式與箭頭</div>
+            <div class="step-desc">在直線旁寫上算式（如 y = 2x + 1），兩端加箭頭</div>
+          </div>
+          <div class="step-arrow">▶</div>
+        </div>
+      </div>
+      <svg class="graph-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <!-- 格線 -->
+        <line x1="10" y1="100" x2="190" y2="100" class="axis-line"/>
+        <line x1="100" y1="10"  x2="100" y2="190" class="axis-line"/>
+        <!-- 箭頭 -->
+        <polygon points="190,100 183,96 183,104" fill="#445"/>
+        <polygon points="100,10  96,17  104,17"  fill="#445"/>
+        <!-- 軸標 -->
+        <text x="185" y="95" class="graph-label">x</text>
+        <text x="106" y="16" class="graph-label">y</text>
+        <!-- y = 2x + 1 的直線 -->
+        <line x1="25" y1="162" x2="175" y2="12" stroke="#e94560" class="fn-line" stroke-dasharray="4"/>
+        <text x="148" y="20" class="eq-label">y=2x+1</text>
+        <!-- 幾個描點 -->
+        <circle cx="100" cy="85"  r="4" class="point-dot"/><!-- (0,1) -->
+        <circle cx="130" cy="25"  r="4" class="point-dot"/><!-- (1,3) -->
+        <circle cx="70"  cy="145" r="4" class="point-dot"/><!-- (-1,-1) -->
+        <!-- 坐標標籤 -->
+        <text x="104" y="82" class="graph-label">(0,1)</text>
+        <text x="134" y="22" class="graph-label">(1,3)</text>
+      </svg>
+    </div>
+    <button class="step-next-btn" id="draw-btn" onclick="revealDrawStep()">下一步 ▶</button>
+  </div>
+
+  <!-- ── 投影片 6：比較頁（正比函數 vs 一次函數） ── -->
+  <div class="slide" id="slide-6">
+    <div class="slide-title">正比函數 vs 一次函數</div>
+    <div class="slide-sub">點擊每個項目展開說明</div>
+    <div class="compare-wrap">
+      <div class="compare-col">
+        <div class="compare-formula">y = kx</div>
+        <div class="compare-col-title">正比函數</div>
+        <div class="compare-item" onclick="this.classList.toggle('open')">
+          過原點
+          <div class="compare-item-detail">圖形必過 (0, 0)，因為 x=0 時 y=0</div>
+        </div>
+        <div class="compare-item" onclick="this.classList.toggle('open')">
+          y 截距 = 0
+          <div class="compare-item-detail">直線交 y 軸的點就在原點</div>
+        </div>
+        <div class="compare-item" onclick="this.classList.toggle('open')">
+          斜率為 k
+          <div class="compare-item-detail">k &gt; 0：右上斜 ／ k &lt; 0：右下斜</div>
+        </div>
+        <div class="compare-item" onclick="this.classList.toggle('open')">
+          x 與 y 成正比
+          <div class="compare-item-detail">y/x = k（常數），是最簡單的比例關係</div>
+        </div>
+      </div>
+      <div class="compare-col">
+        <div class="compare-formula">y = kx + b</div>
+        <div class="compare-col-title">一次函數</div>
+        <div class="compare-item" onclick="this.classList.toggle('open')">
+          通常不過原點
+          <div class="compare-item-detail">除非 b = 0，否則交 y 軸於 (0, b)</div>
+        </div>
+        <div class="compare-item" onclick="this.classList.toggle('open')">
+          y 截距 = b
+          <div class="compare-item-detail">b 決定直線在 y 軸上移動的距離</div>
+        </div>
+        <div class="compare-item" onclick="this.classList.toggle('open')">
+          斜率仍為 k
+          <div class="compare-item-detail">k 和正比函數的意義相同，決定傾斜方向</div>
+        </div>
+        <div class="compare-item" onclick="this.classList.toggle('open')">
+          包含正比函數
+          <div class="compare-item-detail">當 b = 0，y = kx + 0 = kx，是正比函數的一般化</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 投影片 7：分類頁 ── -->
+  <div class="slide" id="slide-7">
+    <div class="slide-title">判斷：哪些是函數？</div>
+    <div class="slide-sub">點擊左側例子，它會自動歸入正確區域</div>
+    <div class="classify-wrap">
+      <div class="classify-cards" id="classify-cards">
+        <div class="classify-card" data-fn="1" onclick="classify(this)">y = 3x + 2（給 x 算出唯一 y）</div>
+        <div class="classify-card" data-fn="0" onclick="classify(this)">x = 4（垂直線，x 固定 y 有無數個）</div>
+        <div class="classify-card" data-fn="1" onclick="classify(this)">y = 5（常數函數，每個 x 對應同一個 y）</div>
+        <div class="classify-card" data-fn="0" onclick="classify(this)">x² + y² = 9（圓，一個 x 對應兩個 y）</div>
+        <div class="classify-card" data-fn="1" onclick="classify(this)">y = -2x（正比函數）</div>
+        <div class="classify-card" data-fn="0" onclick="classify(this)">y² = x（一個 x 可能對應 ±√x）</div>
+      </div>
+      <div class="classify-zones">
+        <div class="classify-zone is-fn">
+          <div class="classify-zone-title">✅ 是函數</div>
+          <div class="classify-zone-items" id="zone-fn"></div>
+        </div>
+        <div class="classify-zone not-fn">
+          <div class="classify-zone-title">❌ 不是函數</div>
+          <div class="classify-zone-items" id="zone-not"></div>
+        </div>
+      </div>
+    </div>
+    <div class="classify-hint" id="classify-result"></div>
+  </div>
+
+  <!-- ── 投影片 8：總結頁 ── -->
+  <div class="slide" id="slide-8">
+    <div class="slide-title">今天學了什麼？</div>
+    <div class="slide-sub">點擊每張卡片展開完整說明</div>
+    <div class="summary-grid">
+      <div class="summary-card" onclick="this.classList.toggle('open')">
+        <div class="summary-icon">📌</div>
+        <div class="summary-label">函數定義</div>
+        <div class="summary-detail">每個 x 只對應<strong>唯一一個</strong> y<br>「一對一」或「多對一」皆可，但不能「一對多」</div>
+      </div>
+      <div class="summary-card" onclick="this.classList.toggle('open')">
+        <div class="summary-icon">📋</div>
+        <div class="summary-label">三種表示法</div>
+        <div class="summary-detail">
+          <strong>表格：</strong>列出 (x, y) 組合<br>
+          <strong>算式：</strong>y = f(x)<br>
+          <strong>圖形：</strong>描點連線
+        </div>
+      </div>
+      <div class="summary-card" onclick="this.classList.toggle('open')">
+        <div class="summary-icon">📈</div>
+        <div class="summary-label">圖形特徵</div>
+        <div class="summary-detail">
+          <strong>y = kx：</strong>過原點直線<br>
+          <strong>y = kx+b：</strong>截距 b，斜率 k<br>
+          k &gt; 0 右上，k &lt; 0 右下
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:36px;font-size:1.6rem;color:var(--accent);font-weight:700;text-align:center;">
+      「每個 x 只配一個 y，這就是函數的靈魂。」
+    </div>
+  </div>
+
+  <!-- ── 投影片 9：行動頁 ── -->
+  <div class="slide" id="slide-9">
+    <div class="action-title">我今天學會了……</div>
+    <div class="checklist" id="checklist">
+      <div class="check-item" onclick="toggleCheck(this, 'c1')">
+        <div class="check-box" id="c1-box">✓</div>
+        <span>說出函數的定義：一個 x 對應唯一一個 y</span>
+      </div>
+      <div class="check-item" onclick="toggleCheck(this, 'c2')">
+        <div class="check-box" id="c2-box">✓</div>
+        <span>用表格、算式、圖形三種方式表示同一個函數</span>
+      </div>
+      <div class="check-item" onclick="toggleCheck(this, 'c3')">
+        <div class="check-box" id="c3-box">✓</div>
+        <span>判斷一個關係式是否為函數</span>
+      </div>
+      <div class="check-item" onclick="toggleCheck(this, 'c4')">
+        <div class="check-box" id="c4-box">✓</div>
+        <span>說出 y = kx 和 y = kx + b 的差異</span>
+      </div>
+      <div class="check-item" onclick="toggleCheck(this, 'c5')">
+        <div class="check-box" id="c5-box">✓</div>
+        <span>正確繪製一次函數的圖形</span>
+      </div>
+    </div>
+    <div id="action-cheer" style="display:none;margin-top:24px;font-size:1.6rem;color:var(--ok);font-weight:700;animation:bounceIn 0.5s;">
+      太棒了！你已經掌握函數的核心！🎉
+    </div>
+  </div>
+
+</div><!-- end #deck -->
+
+<button class="nav-btn" id="btn-prev" onclick="changeSlide(-1)">‹</button>
+<button class="nav-btn" id="btn-next" onclick="changeSlide(1)">›</button>
+
+<script>
+// ════════════════ 狀態 ════════════════
+const TOTAL = 10; // 投影片 0~9
+let current = 0;
+
+// 流程頁狀態
+let repStep = -1;  // 表示法流程
+let drawStep = -1; // 繪製流程
+let classifyCount = 0;
+let classifyCorrect = 0;
+
+// localStorage 勾選
+const checks = ['c1','c2','c3','c4','c5'];
+checks.forEach(id => {
+  const saved = localStorage.getItem('fn_'+id);
+  if (saved === '1') {
+    const el = document.querySelector(`[onclick*="${id}"]`);
+    if (el) { el.classList.add('checked'); }
+  }
+});
+
+// ════════════════ 換頁 ════════════════
+function changeSlide(dir) {
+  const slides = document.querySelectorAll('.slide');
+  slides[current].classList.remove('active');
+  current = Math.max(0, Math.min(TOTAL - 1, current + dir));
+  slides[current].classList.add('active');
+  updateUI();
+
+  // 重置流程頁，讓進入時重新動畫
+  if (current === 3) resetRepSteps();
+  if (current === 5) resetDrawSteps();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown')  changeSlide(1);
+  if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')    changeSlide(-1);
+});
+
+function updateUI() {
+  document.getElementById('progress-bar').style.width = ((current / (TOTAL-1)) * 100) + '%';
+  document.getElementById('page-counter').textContent = (current + 1) + ' / ' + TOTAL;
+  document.getElementById('btn-prev').style.opacity = current === 0 ? '0.3' : '1';
+  document.getElementById('btn-next').style.opacity = current === TOTAL-1 ? '0.3' : '1';
+}
+updateUI();
+
+// ════════════════ 翻牌工具 ════════════════
+function revealAnswer(id) {
+  const el = document.getElementById(id);
+  el.style.display = 'block';
+}
+
+// ════════════════ 流程頁（表示法） ════════════════
+function resetRepSteps() {
+  repStep = -1;
+  document.querySelectorAll('#rep-steps .step-item').forEach(el => {
+    el.classList.remove('visible','open');
+  });
+  const btn = document.getElementById('rep-btn');
+  if (btn) btn.style.display = 'block';
+}
+
+function revealRepStep() {
+  const items = document.querySelectorAll('#rep-steps .step-item');
+  repStep++;
+  if (repStep < items.length) {
+    items[repStep].classList.add('visible');
+    setTimeout(() => { items[repStep].classList.add('open'); }, 500);
+  }
+  if (repStep >= items.length - 1) {
+    document.getElementById('rep-btn').style.display = 'none';
+  }
+}
+
+// ════════════════ 流程頁（繪製步驟） ════════════════
+function resetDrawSteps() {
+  drawStep = -1;
+  document.querySelectorAll('#draw-steps .step-item').forEach(el => {
+    el.classList.remove('visible','open');
+  });
+  const btn = document.getElementById('draw-btn');
+  if (btn) btn.style.display = 'block';
+}
+
+function revealDrawStep() {
+  const items = document.querySelectorAll('#draw-steps .step-item');
+  drawStep++;
+  if (drawStep < items.length) {
+    items[drawStep].classList.add('visible');
+    setTimeout(() => { items[drawStep].classList.add('open'); }, 500);
+  }
+  if (drawStep >= items.length - 1) {
+    document.getElementById('draw-btn').style.display = 'none';
+  }
+}
+
+function toggleStep(el) {
+  el.classList.toggle('open');
+}
+
+// ════════════════ 分類頁 ════════════════
+function classify(card) {
+  if (card.classList.contains('correct') || card.classList.contains('wrong')) return;
+  const isFn = card.dataset.fn === '1';
+  const shortText = card.textContent.split('（')[0].trim();
+  const chip = document.createElement('div');
+  chip.className = 'classify-chip';
+  chip.textContent = shortText;
+
+  if (isFn) {
+    card.classList.add('correct');
+    document.getElementById('zone-fn').appendChild(chip);
+    classifyCorrect++;
+  } else {
+    card.classList.add('wrong');
+    document.getElementById('zone-not').appendChild(chip);
+  }
+  classifyCount++;
+
+  if (classifyCount === 6) {
+    document.getElementById('classify-result').textContent =
+      `答對 ${classifyCorrect} / 6！` + (classifyCorrect === 6 ? ' 全對！你已掌握函數的判斷標準！' : ' 再想想哪裡出了問題？');
+  }
+}
+
+// ════════════════ 行動頁勾選 ════════════════
+function toggleCheck(el, id) {
+  el.classList.toggle('checked');
+  const isChecked = el.classList.contains('checked');
+  localStorage.setItem('fn_' + id, isChecked ? '1' : '0');
+
+  // 全部打勾時顯示鼓勵
+  const allChecked = checks.every(c => {
+    const item = document.querySelector(`[onclick*="${c}"]`);
+    return item && item.classList.contains('checked');
+  });
+  const cheer = document.getElementById('action-cheer');
+  cheer.style.display = allChecked ? 'block' : 'none';
+}
+</script>
+</body>
+</html>
